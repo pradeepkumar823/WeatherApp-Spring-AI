@@ -12,7 +12,10 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 @Service
 public class WeatherTool {
@@ -37,9 +40,12 @@ public class WeatherTool {
     public String getWeather(
             @ToolParam(description = "City name with country if ambiguous (e.g. 'Delhi, India').") String city) {
         long startNanos = System.nanoTime();
-        String queryCity = (city != null && city.trim().equalsIgnoreCase("Delhi"))
+        if (!StringUtils.hasText(city)) {
+            return "City name is required.";
+        }
+        String queryCity = (city.trim().equalsIgnoreCase("Delhi"))
                 ? "Delhi, India"
-                : (city != null ? city.trim() : "");
+                : city.trim();
 
         String cacheKey = queryCity.toLowerCase(Locale.ROOT);
         long now = System.nanoTime();
@@ -50,16 +56,30 @@ public class WeatherTool {
             return cached.summary();
         }
 
-        var response = restClient
-                .get()
-                .uri(builder -> builder
-                        .path("/current.json")
-                        .queryParam("key", weatherApiKey)
-                        .queryParam("q", queryCity)
-                        .queryParam("aqi", "no")
-                        .build())
-                .retrieve()
-                .body(MAP_RESPONSE_TYPE);
+        if (!StringUtils.hasText(weatherApiKey)) {
+            return "WeatherAPI is not configured. Set WEATHER_API_KEY.";
+        }
+
+        Map<String, Object> response;
+        try {
+            response = restClient
+                    .get()
+                    .uri(builder -> builder
+                            .path("/current.json")
+                            .queryParam("key", weatherApiKey)
+                            .queryParam("q", queryCity)
+                            .queryParam("aqi", "no")
+                            .build())
+                    .retrieve()
+                    .body(MAP_RESPONSE_TYPE);
+        } catch (RestClientResponseException ex) {
+            logger.warn("[WeatherTool] city='{}' WeatherAPI returned HTTP {}: {}", queryCity,
+                    ex.getStatusCode().value(), ex.getResponseBodyAsString());
+            return "WeatherAPI request failed with HTTP " + ex.getStatusCode().value() + ".";
+        } catch (RestClientException ex) {
+            logger.warn("[WeatherTool] city='{}' WeatherAPI request failed: {}", queryCity, ex.getMessage());
+            return "Unable to reach WeatherAPI right now.";
+        }
 
         String summary = formatCompactSummary(response);
         if (response != null) {

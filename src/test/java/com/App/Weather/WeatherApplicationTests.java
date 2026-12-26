@@ -3,20 +3,16 @@ package com.App.Weather;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import com.App.Weather.tools.WeatherTool;
+import org.springframework.context.ApplicationContext;
 
 @SpringBootTest
 class WeatherApplicationTests {
 
 	@Autowired
-	private WeatherTool weatherTool;
+	private ApplicationContext applicationContext;
 
 	@Test
-	void getWeatherTest() {
-		var response = weatherTool.getWeather("Delhi India");
-		System.out.println(response);
-
+	void contextLoads() {
+		org.junit.jupiter.api.Assertions.assertNotNull(applicationContext);
 	}
-
 }

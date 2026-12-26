@@ -78,7 +78,7 @@ Weather/
     │       └── application.properties             # Imports secrets/credentials.env & app settings
     └── test/
         └── java/com/App/Weather/
-            └── WeatherApplicationTests.java       # Spring context & WeatherTool integration test
+            └── WeatherApplicationTests.java       # Spring application context test
 ```
 
 ---
@@ -199,4 +199,4 @@ es.addEventListener('error', (e) => { console.error(e.data); es.close(); });
 ```powershell
 mvn test
 ```
-> **Note:** `WeatherApplicationTests` loads the Spring context using `secrets/credentials.env` and calls the live WeatherAPI endpoint.
+> **Note:** `WeatherApplicationTests` only verifies that the Spring application context loads. Live weather requests require `WEATHER_API_KEY`.
