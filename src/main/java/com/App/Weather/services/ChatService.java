@@ -30,6 +30,9 @@ public class ChatService {
     }
 
     public String chat(String q, String provider) {
+        if (!StringUtils.hasText(q)) {
+            throw new IllegalArgumentException("Query parameter 'q' must not be empty.");
+        }
         return selectClient(provider)
                 .prompt()
                 .tools(simpleDateTimeTool, weatherTool)
