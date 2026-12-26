@@ -1,0 +1,33 @@
+services:
+  weather-app:
+    build: .
+    env_file:
+      - path: ./secrets/credentials.env
+        required: false
+    environment:
+      PORT: 9081
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_REASONING_EFFORT: ${GEMINI_REASONING_EFFORT:-low}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      replicas: 3
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:9081/actuator/health || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "90:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      weather-app:
+        condition: service_healthy
+    restart: unless-stopped

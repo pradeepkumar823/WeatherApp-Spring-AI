@@ -1,0 +1,9 @@
+target/*
+!target/Weather-*.jar
+secrets/
+.env
+.env.*
+.git/
+.idea/
+.vscode/
+*.log
